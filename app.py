@@ -18,7 +18,8 @@ NAMA = {
     "brownspot": ("Bercak cokelat", "Brown spot: bercak bulat/oval cokelat kecil yang tersebar di daun."),
     "tungro": ("Tungro", "Tungro: daun menguning sampai oranye dan tanaman kerdil (disebabkan virus)."),
 }
-WARNA = {"bacterialblight": "#2E7D32", "blast": "#C0792B", "brownspot": "#8D5B3B", "tungro": "#D4A017"}
+JENIS = {"bacterialblight": "BAKTERI", "blast": "JAMUR", "brownspot": "JAMUR", "tungro": "VIRUS"}
+WARNA = {"bacterialblight": "#2F7D4F", "blast": "#C27A2C", "brownspot": "#8D5B3B", "tungro": "#D9A81E"}
 
 st.set_page_config(page_title="Klasifikasi Penyakit Daun Padi", page_icon="🌾", layout="wide")
 
@@ -48,15 +49,32 @@ def predict(pil, gm):
     return im, overlay, p[0].numpy()
 
 
-@st.cache_data
-def foto_uri(path, w, blur=0, q=78):
-    im = Image.open(path).convert("RGB")
-    r = w / im.width
-    im = im.resize((w, max(1, int(im.height * r))), Image.LANCZOS)
-    if blur:
-        im = im.filter(ImageFilter.GaussianBlur(blur))
+def _uri(im, q):
     b = io.BytesIO(); im.save(b, "JPEG", quality=q)
     return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
+
+
+@st.cache_data
+def foto_uri(path, w, q=80):
+    im = Image.open(path).convert("RGB")
+    im = im.resize((w, max(1, int(im.height * w / im.width))), Image.LANCZOS)
+    return _uri(im, q)
+
+
+@st.cache_data
+def font_css():
+    def f(nm, fam, w, st_="normal"):
+        d = base64.b64encode(open(f"{HERE}/aset/fonts/{nm}.woff2", "rb").read()).decode()
+        return (f"@font-face{{font-family:'{fam}';font-style:{st_};font-weight:{w};font-display:swap;"
+                f"src:url(data:font/woff2;base64,{d}) format('woff2');}}")
+    return "".join([
+        f("fraunces-latin-500-normal", "Fraunces", 500), f("fraunces-latin-600-normal", "Fraunces", 600),
+        f("fraunces-latin-500-italic", "Fraunces", 500, "italic"),
+        f("plus-jakarta-sans-latin-400-normal", "Plus Jakarta Sans", 400),
+        f("plus-jakarta-sans-latin-500-normal", "Plus Jakarta Sans", 500),
+        f("plus-jakarta-sans-latin-600-normal", "Plus Jakarta Sans", 600),
+        f("plus-jakarta-sans-latin-700-normal", "Plus Jakarta Sans", 700),
+    ])
 
 
 def cari(prefix):
@@ -65,135 +83,159 @@ def cari(prefix):
 
 
 
-P_HERO = cari("tungro_005"); P1 = cari("blast_000"); P2 = cari("brownspot_004"); P3 = cari("tungro_006")
-hero_bg = foto_uri(P_HERO, 1400, blur=2.2) if P_HERO else ""
-c1b = foto_uri(P1, 520, blur=1.2) if P1 else ""
-c2b = foto_uri(P2, 520, blur=1.2) if P2 else ""
-c3b = foto_uri(P3, 520, blur=1.2) if P3 else ""
+HERO = foto_uri(f"{HERE}/aset/hero_sawah.jpg", 1600, q=84)
+MALAI = foto_uri(f"{HERE}/aset/padi_malai.jpg", 1300, q=82)
 
-IKON = {
-    "kamera": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg>',
-    "mata": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3.2"/></svg>',
-    "grafik": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-}
-
-css = """
+CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Lato:wght@300;400;700&display=swap');
-html, body, [class*="css"], .stApp {font-family: 'Lato', sans-serif;}
-.stApp {background: #fff; overflow-x: hidden;}
-header[data-testid="stHeader"], footer, #MainMenu {display: none !important;}
-.block-container {max-width: 1140px; padding: 0 1.2rem 0 1.2rem !important;}
-h1, h2, h3, .oswald {font-family: 'Oswald', sans-serif !important; letter-spacing: .03em;}
+@@FONT@@
+:root {--hijau:#12301F; --hijau2:#1F5E3B; --lime:#CBE86B; --krem:#F5F2E8; --teks:#1B2B21; --abu:#62705F;}
 html {scroll-behavior: smooth;}
-.anc {position: relative; top: -70px; visibility: hidden; height: 0;}
-.bleed {margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); width: 100vw;}
-.nav {position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 9999; display: flex; align-items: center;
-      justify-content: space-between; padding: 0 0 0 28px; background: rgba(20,28,20,.72); backdrop-filter: blur(4px);}
-.nav .logo {font-family: 'Oswald', sans-serif; color: #fff; letter-spacing: .12em; font-size: 1.05rem;}
-.nav .links {display: flex; height: 100%;}
-.nav .links a {color: #fff; text-decoration: none; font-family: 'Oswald', sans-serif; font-size: .78rem; letter-spacing: .06em;
-      display: flex; align-items: center; padding: 0 22px; border-left: 1px solid rgba(255,255,255,.18); height: 100%;}
-.nav .links a:hover {background: rgba(255,255,255,.14);}
-.hero {height: 470px; background-size: cover; background-position: center; position: relative; display: flex;
-       flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 20px 0;}
-.hero::before {content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(25,35,25,.78), rgba(35,70,35,.55));}
+html, body, .stApp, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif; color: var(--teks);}
+.stApp {background: var(--krem);}
+header[data-testid="stHeader"], footer, #MainMenu {display: none !important;}
+.block-container {max-width: 1160px; padding: 14px 1.2rem 2rem !important;}
+h1, h2, h3, h4 {font-family: 'Fraunces', serif !important; letter-spacing: -.01em;}
+.anc {position: relative; top: -96px; visibility: hidden; height: 0;}
+.nav {position: fixed; top: 18px; left: 50%; transform: translateX(-50%); width: min(1122px, 92vw); z-index: 9999;
+      display: flex; align-items: center; justify-content: space-between; padding: 9px 10px 9px 24px; border-radius: 999px;
+      background: rgba(18,48,31,.72); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.14);}
+.nav .logo {font-family: 'Fraunces', serif; font-weight: 600; color: #fff; font-size: 1.15rem;}
+.nav .logo b {color: var(--lime); font-weight: 600;}
+.nav .links {display: flex; gap: 6px;}
+.nav .links a {color: rgba(255,255,255,.88); text-decoration: none; font-size: .86rem; font-weight: 500; padding: 8px 15px; border-radius: 999px;}
+.nav .links a:hover {background: rgba(255,255,255,.14); color: #fff;}
+.nav .cta {background: var(--lime); color: var(--hijau) !important; text-decoration: none; font-weight: 700; font-size: .86rem; padding: 10px 20px; border-radius: 999px;}
+.hero {position: relative; border-radius: 30px; overflow: hidden; min-height: 620px; display: flex; flex-direction: column; justify-content: flex-end;
+       padding: 0 54px 54px; background-size: cover; background-position: center 62%;}
+.hero::before {content: ""; position: absolute; inset: 0; background: linear-gradient(95deg, rgba(10,32,20,.88) 0%, rgba(10,32,20,.55) 48%, rgba(10,32,20,.05) 100%),
+               linear-gradient(0deg, rgba(10,32,20,.55), rgba(10,32,20,0) 45%);}
 .hero > * {position: relative;}
-.hero h1 {font-size: 3.1rem; font-weight: 500; color: #fff; margin: 0; padding: 0; text-transform: uppercase; letter-spacing: .05em;}
-.hero p {color: #f1f5ea; margin: 14px 0 26px; font-size: 1.05rem; max-width: 640px;}
-.btn {display: inline-block; font-family: 'Oswald', sans-serif; font-size: .8rem; letter-spacing: .1em; padding: 12px 26px;
-      text-decoration: none !important; text-transform: uppercase;}
-.btn.hitam {background: #000; color: #fff !important;}
-.btn.garis {border: 1px solid rgba(255,255,255,.85); color: #fff !important;}
-.btn.garis:hover {background: rgba(255,255,255,.18);}
-.cards {display: flex; gap: 4px; margin-top: 4px;}
-.card3 {flex: 1; padding: 26px 26px 30px; color: #fff; background-size: cover; background-position: center; position: relative; min-height: 250px;}
-.card3::before {content: ""; position: absolute; inset: 0; background: var(--g); opacity: .88;}
-.card3 > * {position: relative;}
-.card3 h3 {color: #fff; font-size: .95rem; margin: 14px 0 8px; text-transform: uppercase; letter-spacing: .08em; font-weight: 500;}
-.card3 p {font-size: .88rem; line-height: 1.55; margin: 0 0 20px; color: #fff;}
-.judul {text-align: center; margin: 62px 0 6px;}
-.judul small {display: block; color: #6B7A63; letter-spacing: .12em; font-size: .72rem; text-transform: uppercase;}
-.judul h2 {font-size: 1.7rem; font-weight: 500; color: #1F2A1F; margin: 4px 0 0; text-transform: uppercase; padding: 0;}
-.judul em {display: block; color: #7AB317; font-style: italic; font-weight: 700; margin-top: 10px; font-size: .98rem;}
-.hasil {background: #fff; border: 1px solid #DCE5CF; border-left: 8px solid var(--w); padding: 18px 22px; margin: 6px 0 14px 0;}
-.hasil .lbl {font-size: .78rem; color: #6B7A63; letter-spacing: .08em; text-transform: uppercase;}
-.hasil .nama {font-family: 'Oswald', sans-serif; font-size: 1.9rem; font-weight: 500; color: #1F2A1F; line-height: 1.2; text-transform: uppercase;}
-.hasil .yakin {font-size: 1rem; color: #3B4A36; margin-top: 2px;}
-.hasil .ciri {margin-top: 10px; color: #3B4A36; font-size: .95rem;}
-.bar {display: flex; align-items: center; margin: 7px 0; font-size: .93rem;}
-.bar .n {width: 150px; color: #2B3827;}
-.bar .t {flex: 1; background: #E3EAD6; height: 10px; overflow: hidden;}
-.bar .t span {display: block; height: 100%;}
-.bar .v {width: 58px; text-align: right; color: #44533E; font-variant-numeric: tabular-nums;}
-.kecil {color: #6B7A63; font-size: .85rem;}
-.penyakit {display: flex; gap: 18px; margin-top: 26px;}
-.pk {flex: 1; background: #fff; border: 1px solid #E3EAD6;}
-.pk .gb {height: 150px; background-size: cover; background-position: center; border-bottom: 4px solid var(--w);}
-.pk .isi {padding: 14px 16px 18px;}
-.pk h4 {font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .06em; font-size: .95rem; margin: 0 0 6px; color: #1F2A1F; font-weight: 500;}
-.pk p {font-size: .85rem; color: #3B4A36; margin: 0; line-height: 1.5;}
-.langkah {display: flex; gap: 30px; margin-top: 28px; text-align: center;}
-.lg {flex: 1;}
-.lg .no {font-family: 'Oswald', sans-serif; font-size: 2.4rem; color: #7AB317; line-height: 1;}
-.lg h4 {font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .06em; font-size: .95rem; margin: 6px 0; color: #1F2A1F; font-weight: 500;}
-.lg p {font-size: .88rem; color: #3B4A36; margin: 0; line-height: 1.55;}
-.stat {background: #5FA37B; color: #fff; margin-top: 54px; padding: 34px 0;}
-.stat .in {max-width: 1140px; margin: 0 auto; display: flex; text-align: center;}
-.stat .it {flex: 1;}
-.stat .a {font-family: 'Oswald', sans-serif; font-size: 2.3rem; line-height: 1.1;}
-.stat .b {font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; opacity: .92;}
-.foot {background: #1b241b; color: #b9c4b0; text-align: center; padding: 24px 12px; font-size: .85rem; margin-top: 0;}
-div[data-testid="stImage"] img {border-radius: 0;}
-div.stButton > button {border-radius: 0; border: 1px solid #1F2A1F; font-family: 'Oswald', sans-serif; letter-spacing: .08em; font-size: .75rem;}
-div.stButton > button:hover {background: #1F2A1F; color: #fff; border-color: #1F2A1F;}
-button[role="tab"] {font-family: 'Oswald', sans-serif; letter-spacing: .06em;}
+.eyebrow {display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22);
+          color: #fff; border-radius: 999px; padding: 7px 15px; font-size: .8rem; font-weight: 500; width: fit-content; margin-bottom: 18px;}
+.eyebrow i {width: 8px; height: 8px; border-radius: 50%; background: var(--lime); display: inline-block;}
+.hero h1 {color: #fff; font-size: 4rem; line-height: 1.04; font-weight: 500; margin: 0; padding: 0; max-width: 680px;}
+.hero h1 em {color: var(--lime); font-style: italic;}
+.hero p {color: rgba(255,255,255,.86); font-size: 1.08rem; line-height: 1.6; max-width: 520px; margin: 18px 0 28px;}
+.tombol {display: flex; gap: 12px; flex-wrap: wrap;}
+.btn {display: inline-block; text-decoration: none !important; font-weight: 700; font-size: .92rem; padding: 14px 28px; border-radius: 999px;}
+.btn.lime {background: var(--lime); color: var(--hijau) !important;}
+.btn.kaca {background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); color: #fff !important;}
+.chips {position: absolute !important; right: 40px; bottom: 54px; display: flex; flex-direction: column; gap: 10px;}
+.chip {background: rgba(255,255,255,.16); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.25); border-radius: 18px;
+       padding: 12px 20px; color: #fff; min-width: 190px;}
+.chip b {font-family: 'Fraunces', serif; font-size: 1.7rem; font-weight: 500; display: block; line-height: 1.1;}
+.chip span {font-size: .78rem; opacity: .9;}
+.label {color: var(--hijau2); font-weight: 700; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase;}
+.sec {margin-top: 96px;}
+.sec h2 {font-size: 2.6rem; line-height: 1.12; font-weight: 500; margin: 10px 0 0; color: var(--hijau); padding: 0;}
+.sec h2 em {color: var(--hijau2); font-style: italic;}
+.tengah {text-align: center;}
+.tengah p.sub {color: var(--abu); max-width: 560px; margin: 12px auto 0; line-height: 1.6;}
+.tentang {display: flex; gap: 56px; align-items: stretch;}
+.tentang .gb {flex: 1.05; min-height: 440px; border-radius: 26px; background-size: cover; background-position: center; position: relative;}
+.tentang .gb .badge {position: absolute; left: 20px; bottom: 20px; background: #fff; border-radius: 18px; padding: 14px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.14);}
+.tentang .gb .badge b {font-family: 'Fraunces', serif; font-size: 1.9rem; color: var(--hijau2); font-weight: 500; display: block; line-height: 1.1;}
+.tentang .gb .badge span {font-size: .8rem; color: var(--abu);}
+.tentang .tx {flex: 1;}
+.tentang .tx > p {color: var(--abu); line-height: 1.7; margin: 16px 0 20px;}
+.poin {display: flex; gap: 14px; align-items: flex-start; margin: 14px 0;}
+.poin .ik {flex: none; width: 38px; height: 38px; border-radius: 12px; background: #E3EBCB; color: var(--hijau2); display: flex; align-items: center; justify-content: center; font-weight: 700;}
+.poin h4 {margin: 0; font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 1rem; font-weight: 700; color: var(--hijau);}
+.poin p {margin: 2px 0 0; font-size: .9rem; color: var(--abu); line-height: 1.55;}
+.hasil {background: #fff; border-radius: 22px; padding: 22px 26px; margin: 4px 0 16px; border: 1px solid #E4E8D6; position: relative; overflow: hidden;}
+.hasil::before {content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--w);}
+.hasil .lbl {font-size: .74rem; color: var(--abu); letter-spacing: .12em; text-transform: uppercase; font-weight: 700;}
+.hasil .nama {font-family: 'Fraunces', serif; font-size: 2.2rem; font-weight: 500; color: var(--hijau); line-height: 1.15;}
+.hasil .yakin {display: inline-block; margin-top: 6px; background: #E3EBCB; color: var(--hijau); border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: .85rem;}
+.hasil .ciri {margin-top: 12px; color: var(--abu); font-size: .93rem; line-height: 1.6;}
+.bar {display: flex; align-items: center; margin: 9px 0; font-size: .92rem;}
+.bar .n {width: 150px;}
+.bar .t {flex: 1; background: #E4E8D6; height: 10px; border-radius: 99px; overflow: hidden;}
+.bar .t span {display: block; height: 100%; border-radius: 99px;}
+.bar .v {width: 58px; text-align: right; color: var(--abu); font-variant-numeric: tabular-nums; font-weight: 600;}
+.kecil {color: var(--abu); font-size: .85rem;}
+.penyakit {display: flex; gap: 18px; margin-top: 36px;}
+.pk {flex: 1; background: #fff; border-radius: 24px; overflow: hidden; border: 1px solid #E4E8D6;}
+.pk .gb {height: 190px; background-size: cover; background-position: center; position: relative;}
+.pk .gb span {position: absolute; left: 14px; top: 14px; background: var(--w); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: .72rem; font-weight: 700; letter-spacing: .04em;}
+.pk .isi {padding: 18px 20px 22px;}
+.pk h4 {margin: 0 0 6px; font-size: 1.25rem; color: var(--hijau); font-weight: 500;}
+.pk p {margin: 0; font-size: .88rem; color: var(--abu); line-height: 1.6;}
+.gelap {margin-top: 96px; background: var(--hijau); border-radius: 32px; padding: 60px 56px; color: #fff; position: relative; overflow: hidden;}
+.gelap .bg {position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .16;}
+.gelap > *:not(.bg) {position: relative;}
+.gelap .label {color: var(--lime);}
+.gelap h2 {color: #fff; font-size: 2.6rem; font-weight: 500; margin: 10px 0 0; padding: 0; line-height: 1.12;}
+.gelap h2 em {color: var(--lime);}
+.langkah {display: flex; gap: 18px; margin-top: 38px;}
+.lg {flex: 1; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 22px; padding: 24px 24px 26px; backdrop-filter: blur(6px);}
+.lg .no {font-family: 'Fraunces', serif; color: var(--lime); font-size: 2.2rem; line-height: 1; font-weight: 500;}
+.lg h4 {color: #fff; margin: 12px 0 6px; font-size: 1.2rem; font-weight: 500;}
+.lg p {margin: 0; font-size: .9rem; color: rgba(255,255,255,.78); line-height: 1.6;}
+.angka {display: flex; margin-top: 40px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,.18);}
+.angka div {flex: 1;}
+.angka b {font-family: 'Fraunces', serif; font-size: 2.6rem; font-weight: 500; color: var(--lime); display: block; line-height: 1.1;}
+.angka span {font-size: .82rem; color: rgba(255,255,255,.78);}
+.foot {margin-top: 28px; text-align: center; color: var(--abu); font-size: .85rem; padding: 18px 0 6px;}
+div.stButton > button {border-radius: 999px; border: 1.5px solid var(--hijau2); color: var(--hijau2); font-weight: 600; font-size: .8rem; background: transparent;}
+div.stButton > button:hover {background: var(--hijau2); color: #fff; border-color: var(--hijau2);}
+button[role="tab"] {font-weight: 600;}
+div[data-testid="stImage"] img {border-radius: 16px;}
+div[data-testid="stFileUploader"] section {border-radius: 18px; background: #fff; border: 1.5px dashed #B9C79A;}
+div[data-testid="stExpander"] {margin-top: 26px;background: #fff; border-radius: 18px; border: 1px solid #E4E8D6;}
 @media (max-width: 900px) {
-  .nav .links a:nth-child(n+4) {display: none;}
-  .hero h1 {font-size: 2rem;} .cards, .penyakit, .langkah, .stat .in {flex-direction: column;}
+  .hero {padding: 0 24px 30px; min-height: 560px;} .hero h1 {font-size: 2.5rem;} .chips {display: none !important;}
+  .nav .links {display: none;} .tentang, .penyakit, .langkah, .angka {flex-direction: column;} .tentang .gb {height: 280px; width: 100%;}
+  .sec h2, .gelap h2 {font-size: 2rem;} .gelap {padding: 36px 22px;}
 }
 </style>
-"""
-st.markdown(css, unsafe_allow_html=True)
+""".replace("@@FONT@@", font_css())
+st.markdown(CSS, unsafe_allow_html=True)
 
 nav = """
-<div class="nav"><div class="logo">🌾 PADI&nbsp;·&nbsp;CEK</div>
-<div class="links"><a href="#beranda" target="_self">BERANDA</a><a href="#deteksi" target="_self">DETEKSI</a>
-<a href="#penyakit" target="_self">PENYAKIT</a><a href="#carakerja" target="_self">CARA KERJA</a><a href="#model" target="_self">MODEL</a></div></div>
+<div class="nav"><div class="logo">Padi<b>Cek</b></div>
+<div class="links"><a href="#beranda" target="_self">Beranda</a><a href="#tentang" target="_self">Tentang</a><a href="#deteksi" target="_self">Deteksi</a>
+<a href="#penyakit" target="_self">Penyakit</a><a href="#carakerja" target="_self">Cara kerja</a></div>
+<a class="cta" href="#deteksi" target="_self">Coba sekarang</a></div>
 """
 st.markdown(nav, unsafe_allow_html=True)
 
 hero = f"""
 <div id="beranda" class="anc"></div>
-<div class="hero bleed" style="background-image:url('{hero_bg}')">
-<h1>Kenali penyakit daun padi</h1>
-<p>Unggah foto daun, dapatkan tebakan penyakitnya, dan lihat bagian daun yang jadi dasar tebakan model.</p>
-<a class="btn hitam" href="#deteksi" target="_self">Mulai deteksi</a></div>
+<div class="hero" style="background-image:url('{HERO}')">
+<div class="eyebrow"><i></i>Klasifikasi penyakit daun padi dengan AI</div>
+<h1>Padi sehat dimulai dari <em>satu foto daun</em></h1>
+<p>Unggah foto daun padi. Model akan menebak penyakitnya dan menunjukkan bagian daun yang jadi dasar tebakan.</p>
+<div class="tombol"><a class="btn lime" href="#deteksi" target="_self">Mulai deteksi</a><a class="btn kaca" href="#carakerja" target="_self">Lihat cara kerja</a></div>
+<div class="chips"><div class="chip"><b>91,07%</b><span>akurasi pada data uji</span></div>
+<div class="chip"><b>4 penyakit</b><span>dikenali model</span></div>
+<div class="chip"><b>372 foto</b><span>unik, tanpa foto kembar</span></div></div>
+</div>
 """
 st.markdown(hero, unsafe_allow_html=True)
 
-cards = f"""
-<div class="cards bleed">
-<div class="card3" style="background-image:url('{c1b}');--g:linear-gradient(160deg,#6FB8BC,#8CCFCB)">{IKON['kamera']}<h3>Unggah foto</h3>
-<p>Pilih foto daun padi dari komputermu, atau coba salah satu foto contoh. Foto diproses langsung di aplikasi.</p>
-<a class="btn garis" href="#deteksi" target="_self">Coba sekarang</a></div>
-<div class="card3" style="background-image:url('{c2b}');--g:linear-gradient(160deg,#9DBF6E,#B7D18A)">{IKON['mata']}<h3>Grad-CAM</h3>
-<p>Peta panas menunjukkan bagian daun yang paling diperhatikan model saat menebak penyakitnya.</p>
-<a class="btn garis" href="#carakerja" target="_self">Cara kerja</a></div>
-<div class="card3" style="background-image:url('{c3b}');--g:linear-gradient(160deg,#4F9A72,#6DB58C)">{IKON['grafik']}<h3>Peluang tiap kelas</h3>
-<p>Setiap tebakan disertai persentase keyakinan, jadi kelihatan kapan model kurang yakin.</p>
-<a class="btn garis" href="#model" target="_self">Tentang model</a></div>
-</div>
+tentang = f"""
+<div id="tentang" class="anc"></div>
+<div class="sec"><div class="tentang">
+<div class="gb" style="background-image:url('{MALAI}')"><div class="badge"><b>ResNet50</b><span>transfer learning + augmentasi</span></div></div>
+<div class="tx"><div class="label">Tentang proyek</div>
+<h2>Dari foto daun ke tebakan penyakit <em>dalam hitungan detik</em></h2>
+<p>Model dilatih ulang pada 372 foto daun padi yang unik. Foto kembar sudah dibuang supaya data uji tidak bocor ke data latih, jadi angka akurasinya bisa dipercaya.</p>
+<div class="poin"><div class="ik">1</div><div><h4>Mengenali empat penyakit</h4><p>Hawar daun bakteri, blast, bercak cokelat, dan tungro.</p></div></div>
+<div class="poin"><div class="ik">2</div><div><h4>Menunjukkan bagian yang diperhatikan</h4><p>Grad-CAM mewarnai bagian daun yang paling memengaruhi tebakan.</p></div></div>
+<div class="poin"><div class="ik">3</div><div><h4>Jujur soal keyakinan</h4><p>Setiap hasil disertai persentase, dan ada peringatan kalau model kurang yakin.</p></div></div>
+</div></div></div>
 """
-st.markdown(cards, unsafe_allow_html=True)
+st.markdown(tentang, unsafe_allow_html=True)
 
 classes, model, gm = load_model()
 if "pilihan" not in st.session_state:
     st.session_state.pilihan = None
 
 st.markdown(
-    """<div id="deteksi" class="anc"></div><div class="judul"><small>Coba sendiri</small><h2>Deteksi penyakit daun</h2>
-<em>Pilih foto di kiri, hasilnya muncul di kanan.</em></div>""",
+    """<div id="deteksi" class="anc"></div><div class="sec tengah"><div class="label">Coba sendiri</div>
+<h2>Deteksi <em>penyakit daun</em></h2><p class="sub">Pilih foto di kiri, hasilnya muncul di kanan.</p></div>""",
     unsafe_allow_html=True,
 )
 st.write("")
@@ -234,11 +276,11 @@ with kanan:
         asli, overlay, prob = predict(pil, gm)
         k = int(prob.argmax()); conf = float(prob[k])
         nama, ciri = NAMA.get(classes[k], (classes[k], ""))
-        warna = WARNA.get(classes[k], "#2E7D32")
+        warna = WARNA.get(classes[k], "#2F7D4F")
         st.markdown(
-            f'''<div class="hasil" style="--w:{warna}"><div class="lbl">Prediksi</div>
-<div class="nama">{nama}</div><div class="yakin">Keyakinan model {conf*100:.1f}%</div>
-<div class="ciri">{ciri}</div></div>''',
+            f"""<div class="hasil" style="--w:{warna}"><div class="lbl">Prediksi</div>
+<div class="nama">{nama}</div><div class="yakin">Keyakinan {conf*100:.1f}%</div>
+<div class="ciri">{ciri}</div></div>""",
             unsafe_allow_html=True,
         )
         if conf < 0.6:
@@ -250,7 +292,7 @@ with kanan:
         urut = sorted(range(len(classes)), key=lambda i: -prob[i])
         baris = "".join(
             f'<div class="bar"><div class="n">{NAMA.get(classes[i], (classes[i],))[0]}</div>'
-            f'<div class="t"><span style="width:{prob[i]*100:.1f}%;background:{WARNA.get(classes[i], "#2E7D32")}"></span></div>'
+            f'<div class="t"><span style="width:{prob[i]*100:.1f}%;background:{WARNA.get(classes[i], "#2F7D4F")}"></span></div>'
             f'<div class="v">{prob[i]*100:.1f}%</div></div>'
             for i in urut
         )
@@ -259,28 +301,27 @@ with kanan:
 kartu = ""
 for c in ["bacterialblight", "blast", "brownspot", "tungro"]:
     p = cari(c)
-    gb = foto_uri(p, 420, q=75) if p else ""
+    gb = foto_uri(p, 460, q=78) if p else ""
     n, d = NAMA[c]
-    kartu += f'<div class="pk" style="--w:{WARNA[c]}"><div class="gb" style="background-image:url(\'{gb}\')"></div><div class="isi"><h4>{n}</h4><p>{d.split(": ", 1)[1][0].upper() + d.split(": ", 1)[1][1:]}</p></div></div>'
+    t = d.split(": ", 1)[1]
+    kartu += (f'<div class="pk" style="--w:{WARNA[c]}"><div class="gb" style="background-image:url(\'{gb}\')"><span>{JENIS[c]}</span></div>'
+              f'<div class="isi"><h4>{n}</h4><p>{t[0].upper() + t[1:]}</p></div></div>')
 st.markdown(
-    f"""<div id="penyakit" class="anc"></div><div class="judul"><small>Yang dikenali model</small><h2>Empat kelas penyakit</h2>
-<em>Contoh foto diambil dari data uji.</em></div><div class="penyakit">{kartu}</div>""",
+    f"""<div id="penyakit" class="anc"></div><div class="sec tengah"><div class="label">Yang dikenali model</div>
+<h2>Empat penyakit <em>utama</em> daun padi</h2><p class="sub">Contoh foto diambil dari data uji.</p></div><div class="penyakit">{kartu}</div>""",
     unsafe_allow_html=True,
 )
 
 st.markdown(
-    """<div id="carakerja" class="anc"></div><div class="judul"><small>Dari foto sampai hasil</small><h2>Cara kerja</h2></div>
+    f"""<div id="carakerja" class="anc"></div>
+<div class="gelap"><div class="bg" style="background-image:url('{MALAI}')"></div>
+<div class="label">Cara kerja</div><h2>Dari foto sampai hasil, <em>tiga langkah</em></h2>
 <div class="langkah">
-<div class="lg"><div class="no">01</div><h4>Foto disiapkan</h4><p>Foto diubah ke ukuran 224×224 piksel dan nilai pikselnya disesuaikan dengan yang dipakai ResNet50.</p></div>
+<div class="lg"><div class="no">01</div><h4>Foto disiapkan</h4><p>Foto diubah ke ukuran 224×224 piksel, lalu nilai pikselnya disesuaikan dengan yang dipakai ResNet50.</p></div>
 <div class="lg"><div class="no">02</div><h4>Model menebak</h4><p>ResNet50 yang sudah dilatih ulang pada foto daun padi menghitung peluang untuk tiap penyakit.</p></div>
-<div class="lg"><div class="no">03</div><h4>Grad-CAM</h4><p>Bagian daun yang paling memengaruhi tebakan diwarnai merah, supaya kelihatan apa yang diperhatikan model.</p></div>
-</div>
-<div id="model" class="anc"></div>
-<div class="stat bleed"><div class="in">
-<div class="it"><div class="a">91,07%</div><div class="b">Akurasi data uji</div></div>
-<div class="it"><div class="a">372</div><div class="b">Foto unik</div></div>
-<div class="it"><div class="a">56</div><div class="b">Foto uji</div></div>
-<div class="it"><div class="a">4</div><div class="b">Kelas penyakit</div></div></div></div>""",
+<div class="lg"><div class="no">03</div><h4>Grad-CAM</h4><p>Bagian daun yang paling memengaruhi tebakan diwarnai merah, supaya kelihatan apa yang diperhatikan model.</p></div></div>
+<div class="angka"><div><b>91,07%</b><span>akurasi data uji</span></div><div><b>372</b><span>foto unik</span></div>
+<div><b>56</b><span>foto uji</span></div><div><b>4</b><span>kelas penyakit</span></div></div></div>""",
     unsafe_allow_html=True,
 )
 st.write("")
@@ -297,6 +338,6 @@ with st.expander("Tentang model dan keterbatasannya"):
     )
 
 st.markdown(
-    """<div class="foot bleed">Final Project Pembelajaran Mesin · Informatika UMM · Siti Zahwa Nabila Putri (202310370311417)</div>""",
+    """<div class="foot">Final Project Pembelajaran Mesin · Informatika UMM · Siti Zahwa Nabila Putri (202310370311417)</div>""",
     unsafe_allow_html=True,
 )
