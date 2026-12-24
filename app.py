@@ -19,7 +19,9 @@ NAMA = {
     "tungro": ("Tungro", "Tungro: daun menguning sampai oranye dan tanaman kerdil (disebabkan virus)."),
 }
 
-st.set_page_config(page_title="Klasifikasi Penyakit Daun Padi", page_icon="🌾", layout="centered")
+st.set_page_config(page_title="Klasifikasi Penyakit Daun Padi", page_icon="🌾", layout="wide")
+
+WARNA = {"bacterialblight": "#2E7D32", "blast": "#C0792B", "brownspot": "#8D5B3B", "tungro": "#D4A017"}
 
 
 @st.cache_resource(show_spinner="Memuat model ...")
@@ -47,41 +49,107 @@ def predict(pil, gm):
     return im, overlay, p[0].numpy()
 
 
-st.title("🌾 Klasifikasi Penyakit Daun Padi")
-st.caption("Transfer learning ResNet50 · 4 kelas · Final Project Pembelajaran Mesin, Informatika UMM")
+st.markdown(
+    """
+<style>
+.block-container {max-width: 1100px; padding-top: 2.2rem; padding-bottom: 3rem;}
+header[data-testid="stHeader"] {background: transparent;}
+.hero {background: linear-gradient(120deg, #2E7D32 0%, #6FA34A 100%); color: #fff; border-radius: 18px;
+       padding: 28px 32px; margin-bottom: 22px;}
+.hero h1 {margin: 0; font-size: 2.1rem; font-weight: 700; color: #fff; padding: 0;}
+.hero p {margin: 6px 0 0 0; opacity: .92; font-size: 1.02rem;}
+.chip {display: inline-block; background: rgba(255,255,255,.18); border-radius: 999px; padding: 3px 12px;
+       font-size: .82rem; margin: 12px 8px 0 0;}
+.hasil {background: #fff; border: 1px solid #DCE5CF; border-left: 8px solid var(--w); border-radius: 14px;
+        padding: 18px 22px; margin: 6px 0 14px 0;}
+.hasil .lbl {font-size: .85rem; color: #6B7A63; letter-spacing: .04em; text-transform: uppercase;}
+.hasil .nama {font-size: 1.9rem; font-weight: 700; color: #1F2A1F; line-height: 1.2;}
+.hasil .yakin {font-size: 1rem; color: #3B4A36; margin-top: 2px;}
+.hasil .ciri {margin-top: 10px; color: #3B4A36; font-size: .98rem;}
+.bar {display: flex; align-items: center; margin: 7px 0; font-size: .93rem;}
+.bar .n {width: 150px; color: #2B3827;}
+.bar .t {flex: 1; background: #E3EAD6; height: 12px; border-radius: 99px; overflow: hidden;}
+.bar .t span {display: block; height: 100%; border-radius: 99px;}
+.bar .v {width: 58px; text-align: right; color: #44533E; font-variant-numeric: tabular-nums;}
+.kecil {color: #6B7A63; font-size: .85rem;}
+div[data-testid="stImage"] img {border-radius: 12px;}
+</style>
+<div class="hero">
+  <h1>🌾 Klasifikasi Penyakit Daun Padi</h1>
+  <p>Unggah foto daun padi, lalu model menebak penyakitnya dan menunjukkan bagian daun yang jadi dasar tebakan.</p>
+  <span class="chip">ResNet50</span><span class="chip">4 kelas penyakit</span><span class="chip">Grad-CAM</span>
+</div>
+""",
+    unsafe_allow_html=True,
+)
 
 classes, model, gm = load_model()
 
-sumber = st.radio("Pilih foto", ["Unggah foto sendiri", "Pakai contoh foto uji"], horizontal=True)
+if "pilihan" not in st.session_state:
+    st.session_state.pilihan = None
+
+kiri, kanan = st.columns([5, 7], gap="large")
 pil = None
-if sumber == "Unggah foto sendiri":
-    up = st.file_uploader("Foto daun padi (JPG/PNG)", type=["jpg", "jpeg", "png"])
-    if up is not None:
-        pil = Image.open(up)
-else:
-    contoh = sorted(glob.glob(f"{HERE}/contoh_foto/*"))
-    if contoh:
-        pilih = st.selectbox("Contoh foto", contoh, format_func=lambda p: os.path.basename(p))
-        pil = Image.open(pilih)
+
+with kiri:
+    st.subheader("1. Pilih foto")
+    tab_up, tab_ct = st.tabs(["Unggah foto", "Contoh foto"])
+    with tab_up:
+        up = st.file_uploader("Foto daun padi (JPG atau PNG)", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
+        if up is not None:
+            pil = Image.open(up)
+            st.session_state.pilihan = None
+    with tab_ct:
+        contoh = sorted(glob.glob(f"{HERE}/contoh_foto/*"))
+        if contoh:
+            st.caption("Klik salah satu foto uji untuk dicoba.")
+            cols = st.columns(4)
+            for i, path in enumerate(contoh):
+                with cols[i % 4]:
+                    st.image(Image.open(path).convert("RGB").resize((160, 160)), width="stretch")
+                    if st.button("Pilih", key=f"c{i}", width="stretch"):
+                        st.session_state.pilihan = path
+        else:
+            st.info("Folder contoh_foto kosong.")
+    if pil is None and st.session_state.pilihan:
+        pil = Image.open(st.session_state.pilihan)
+        st.caption(f"Memakai: {os.path.basename(st.session_state.pilihan)}")
+    st.markdown(
+        '<p class="kecil">Foto dengan satu daun yang jelas dan pencahayaan cukup memberi hasil paling baik.</p>',
+        unsafe_allow_html=True,
+    )
+
+with kanan:
+    st.subheader("2. Hasil")
+    if pil is None:
+        st.info("Belum ada foto. Unggah foto atau pilih salah satu contoh di sebelah kiri.")
     else:
-        st.info("Folder contoh_foto kosong.")
+        asli, overlay, prob = predict(pil, gm)
+        k = int(prob.argmax()); conf = float(prob[k])
+        nama, ciri = NAMA.get(classes[k], (classes[k], ""))
+        warna = WARNA.get(classes[k], "#2E7D32")
+        st.markdown(
+            f'''<div class="hasil" style="--w:{warna}"><div class="lbl">Prediksi</div>
+<div class="nama">{nama}</div><div class="yakin">Keyakinan model {conf*100:.1f}%</div>
+<div class="ciri">{ciri}</div></div>''',
+            unsafe_allow_html=True,
+        )
+        if conf < 0.6:
+            st.warning("Keyakinan model rendah, jadi anggap hasil ini tidak pasti.")
+        c1, c2 = st.columns(2)
+        c1.image(asli, caption="Foto (diubah ke 224×224)", width="stretch")
+        c2.image(overlay, caption="Grad-CAM: merah = bagian yang paling diperhatikan", width="stretch")
+        st.markdown("**Peluang tiap kelas**")
+        urut = sorted(range(len(classes)), key=lambda i: -prob[i])
+        baris = "".join(
+            f'<div class="bar"><div class="n">{NAMA.get(classes[i], (classes[i],))[0]}</div>'
+            f'<div class="t"><span style="width:{prob[i]*100:.1f}%;background:{WARNA.get(classes[i], "#2E7D32")}"></span></div>'
+            f'<div class="v">{prob[i]*100:.1f}%</div></div>'
+            for i in urut
+        )
+        st.markdown(baris, unsafe_allow_html=True)
 
-if pil is not None:
-    asli, overlay, prob = predict(pil, gm)
-    k = int(prob.argmax()); conf = float(prob[k])
-    nama, ciri = NAMA.get(classes[k], (classes[k], ""))
-    c1, c2 = st.columns(2)
-    c1.image(asli, caption="Foto (diubah ke 224×224)", width="stretch")
-    c2.image(overlay, caption="Grad-CAM: merah = bagian yang paling diperhatikan model", width="stretch")
-
-    if conf >= 0.6:
-        st.success(f"**Prediksi: {nama}**  ·  keyakinan {conf*100:.1f}%")
-    else:
-        st.warning(f"**Prediksi: {nama}**, tetapi keyakinan hanya {conf*100:.1f}%. Model kurang yakin; anggap hasil ini tidak pasti.")
-    if ciri:
-        st.write(ciri)
-    st.bar_chart({NAMA.get(c, (c,))[0]: float(p) for c, p in zip(classes, prob)}, horizontal=True)
-
+st.write("")
 with st.expander("Tentang model dan keterbatasannya"):
     st.markdown(
         """
