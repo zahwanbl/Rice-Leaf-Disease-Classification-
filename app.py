@@ -77,7 +77,7 @@ def cari(prefix):
 
 
 
-_L = "/app/static/"
+_L = "app/static/"
 _ADA = {
     "sawah": "hero_sawah.jpg", "padi": "padi_emas.jpg", "teras": "terasering.jpg", "awan": "gubuk_awan.jpg",
     "petani": "petani.jpg", "senja": "senja.jpg",
