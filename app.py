@@ -77,12 +77,16 @@ def cari(prefix):
 
 
 
-SAWAH = foto_uri(f"{HERE}/aset/hero_sawah.jpg", 1500, q=84)
-MALAI = foto_uri(f"{HERE}/aset/padi_malai.jpg", 1000, q=82)
-FOTO = {c: (foto_uri(cari(c), 460, q=80) if cari(c) else "") for c in NAMA}
-
-IMGCSS = f".im-sawah{{background-image:url('{SAWAH}')}}.im-malai{{background-image:url('{MALAI}')}}" + "".join(
-    f".im-{c}{{background-image:url('{u}')}}" for c, u in FOTO.items())
+_L = "/app/static/"
+_ADA = {
+    "sawah": "hero_sawah.jpg", "padi": "padi_emas.jpg", "teras": "terasering.jpg", "awan": "gubuk_awan.jpg",
+    "petani": "petani.jpg", "senja": "senja.jpg",
+    "bacterialblight": "leaf_bacterialblight_001_BACTERAILBLIGHT3_114.jpg", "blast": "leaf_blast_000_BLAST1_001.jpg",
+    "brownspot": "leaf_brownspot_004_BROWNSPOT1_094.jpg", "tungro": "leaf_tungro_005_TUNGRO1_037.jpg",
+    "m-bacterialblight": "leaf_bacterialblight_002_BACTERAILBLIGHT3_164.jpg", "m-blast": "leaf_blast_003_BLAST1_064.jpg",
+    "m-tungro": "leaf_tungro_006_TUNGRO1_088.jpg",
+}
+IMGCSS = "".join(f".im-{k}{{background-image:url('{_L}{v}')}}" for k, v in _ADA.items())
 
 IK = {
     "kamera": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4E6B2F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg>',
@@ -186,21 +190,24 @@ h1, h2, h3, h4 {font-family: 'Plus Jakarta Sans', sans-serif !important; letter-
 .lime {display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-top: 34px; background: var(--lime); border-radius: 24px; padding: 28px 34px;}
 .lime h4 {margin: 0 0 6px; font-size: 1.3rem; font-weight: 600; color: #26361A;}
 .lime p {margin: 0; color: #43572F; font-size: .92rem; line-height: 1.6; max-width: 640px;}
+.banner {margin-top: 84px; border-radius: 28px; min-height: 360px; background-size: cover; background-position: center 42%; position: relative; overflow: hidden; display: flex; align-items: center; padding: 0 56px;}
+.banner::before {content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,24,12,.82), rgba(20,24,12,.35) 62%, rgba(20,24,12,.05));}
+.banner > div {position: relative; max-width: 520px;}
+.banner h2 {color: #fff; font-size: 2.3rem; font-weight: 500; line-height: 1.15; margin: 14px 0; padding: 0;}
+.banner p {color: rgba(255,255,255,.86); line-height: 1.65; margin: 0 0 22px; font-size: .95rem;}
+.pill.kaca {background: rgba(255,255,255,.18); color: #fff;}
+.gelap {margin-top: 84px; border-radius: 28px; padding: 56px; position: relative; overflow: hidden; background-size: cover; background-position: center 80%;}
+.gelap::before {content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,28,12,.86), rgba(14,28,12,.72));}
+.gelap > * {position: relative;}
+.gelap .judul h2 {color: #fff;} .gelap .judul h2 em {color: var(--lime);}
+.gelap .lg {background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(8px);}
+.gelap .lg h4 {color: #fff;} .gelap .lg p {color: rgba(255,255,255,.82);}
+.gelap .lg .no {background: var(--lime); color: #25351A;}
 .langkah {display: flex; gap: 16px; margin-top: 30px;}
 .lg {flex: 1; background: #fff; border: 1px solid var(--garis); border-radius: 22px; padding: 26px;}
 .lg .no {width: 42px; height: 42px; border-radius: 50%; background: #E8F0D2; color: #3F5A24; font-weight: 700; display: flex; align-items: center; justify-content: center;}
 .lg h4 {margin: 16px 0 6px; font-size: 1.1rem; font-weight: 600;}
 .lg p {margin: 0; color: var(--abu); font-size: .88rem; line-height: 1.6;}
-.foot {margin-top: 60px; background: #F9F9F6; border: 1px solid var(--garis); border-radius: 28px; padding: 40px 44px 26px;}
-.foot .kol {display: flex; gap: 40px;}
-.foot .kol > div {flex: 1;}
-.foot .kol > div:first-child {flex: 1.5;}
-.foot h5 {margin: 0 0 6px; padding: 0; font-size: .88rem; font-weight: 700;}
-.foot a {display: block; color: var(--abu); text-decoration: none; font-size: .85rem; margin: 9px 0;}
-.foot a:hover {color: var(--olive);}
-.foot .logo {display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.1rem; margin-bottom: 12px;}
-.foot .tg {color: var(--abu); font-size: .85rem; line-height: 1.6; max-width: 250px;}
-.foot .cp {margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--garis); color: #8A9186; font-size: .78rem; display: flex; justify-content: space-between;}
 div.stButton > button {border-radius: 999px; border: 1.5px solid var(--olive); color: var(--olive2); font-weight: 600; font-size: .8rem; background: transparent;}
 div.stButton > button:hover {background: var(--olive); color: #fff; border-color: var(--olive);}
 button[role="tab"] {font-weight: 600;}
@@ -209,8 +216,7 @@ div[data-testid="stFileUploader"] section {border-radius: 18px; background: #fff
 div[data-testid="stExpander"] {background: #fff; border-radius: 18px; border: 1px solid var(--garis); margin-top: 26px;}
 @media (max-width: 900px) {
   .hero {padding: 30px 22px;} .hero .foto {width: 100%; opacity: .35;} .hero h1 {font-size: 2.5rem;} .mini, .play {display: none;}
-  .nav .links {display: none;} .misi, .tinggi, .penyakit, .langkah, .foot .kol, .lime, .strip, .judul {flex-direction: column;}
-  .misi .kr {flex: none;} .misi {padding: 22px;}
+  .nav .links {display: none;} .misi, .tinggi, .penyakit, .langkah,   .misi .kr {flex: none;} .misi {padding: 22px;}
 }
 </style>
 """.replace("@@FONT@@", font_css()).replace("@@IMG@@", IMGCSS)
@@ -233,9 +239,9 @@ hero = f"""
 <a class="form" href="#deteksi" target="_self"><span>Unggah foto daun padimu</span><b>Mulai deteksi →</b></a>
 <div class="bukti">{IK['daun'].replace('width="26" height="26"','width="18" height="18"')}Dilatih pada 372 foto daun padi yang unik</div>
 <div class="kotak"><div><b>91,07%</b><span>Akurasi uji</span></div><div><b>4</b><span>Penyakit</span></div><div><b>372</b><span>Foto unik</span></div><div><b>56</b><span>Foto uji</span></div></div></div>
-<div class="mini im" style="top:78px"><div class="th im-bacterialblight"></div><div><b>Hawar daun bakteri</b><span>Bercak basah dari tepi daun.</span></div></div>
-<div class="mini" style="top:170px;right:60px"><div class="th im-blast"></div><div><b>Blast</b><span>Bercak belah ketupat, pusat abu-abu.</span></div></div>
-<div class="mini" style="top:262px"><div class="th im-tungro"></div><div><b>Tungro</b><span>Daun menguning, tanaman kerdil.</span></div></div>
+<div class="mini im" style="top:78px"><div class="th im-m-bacterialblight"></div><div><b>Hawar daun bakteri</b><span>Bercak basah dari tepi daun.</span></div></div>
+<div class="mini" style="top:170px;right:60px"><div class="th im-m-blast"></div><div><b>Blast</b><span>Bercak belah ketupat, pusat abu-abu.</span></div></div>
+<div class="mini" style="top:262px"><div class="th im-m-tungro"></div><div><b>Tungro</b><span>Daun menguning, tanaman kerdil.</span></div></div>
 <a class="play" href="#carakerja" target="_self"><i>▶</i>Lihat cara kerja</a>
 </div>
 """
@@ -248,9 +254,9 @@ misi = f"""
 <p>Model ResNet50 dilatih ulang pada foto daun padi. Foto kembar sudah dibuang supaya data uji tidak bocor ke data latih, jadi angka akurasinya bisa dipercaya.</p>
 <a class="btn o" href="#deteksi" target="_self">Coba deteksi →</a><a class="btn p" href="#carakerja" target="_self">Cara kerja</a></div>
 <div class="tinggi">
-<div class="kt im-malai" style="background-position:75% 50%"><div class="ik">{IK['kamera']}</div><h4>Unggah foto</h4><p>Pilih foto dari komputermu atau coba foto contoh.</p></div>
-<div class="kt im-sawah" style="background-position:28% 50%"><div class="ik">{IK['mata']}</div><h4>Grad-CAM</h4><p>Peta panas menunjukkan bagian daun yang diperhatikan model.</p></div>
-<div class="kt im-tungro" style="background-position:50% 50%"><div class="ik">{IK['grafik']}</div><h4>Peluang tiap kelas</h4><p>Setiap tebakan disertai persentase keyakinan.</p></div>
+<div class="kt im-padi" style="background-position:50% 50%"><div class="ik">{IK['kamera']}</div><h4>Unggah foto</h4><p>Pilih foto dari komputermu atau coba foto contoh.</p></div>
+<div class="kt im-teras" style="background-position:50% 55%"><div class="ik">{IK['mata']}</div><h4>Grad-CAM</h4><p>Peta panas menunjukkan bagian daun yang diperhatikan model.</p></div>
+<div class="kt im-awan" style="background-position:50% 72%"><div class="ik">{IK['grafik']}</div><h4>Peluang tiap kelas</h4><p>Setiap tebakan disertai persentase keyakinan.</p></div>
 </div></div>
 <div class="strip"><b>DIBANGUN DENGAN</b><span>TensorFlow</span><span>Keras</span><span>ResNet50</span><span>OpenCV</span><span>Streamlit</span></div></div>
 """
@@ -300,7 +306,8 @@ with kanan:
     if pil is None:
         st.info("Belum ada foto. Unggah foto atau pilih salah satu contoh di sebelah kiri.")
     else:
-        asli, overlay, prob = predict(pil, gm)
+        with st.spinner("Menganalisis foto ..."):
+            asli, overlay, prob = predict(pil, gm)
         k = int(prob.argmax()); conf = float(prob[k])
         nama, ciri = NAMA.get(classes[k], (classes[k], ""))
         warna = WARNA.get(classes[k], "#4F8A55")
@@ -338,17 +345,21 @@ st.markdown(
 <div class="penyakit">{kartu}</div>
 <div class="lime"><div><h4>Alat bantu belajar, bukan pengganti ahli</h4>
 <p>Akurasi 91,07% diukur pada 56 foto uji, jadi angkanya masih kasar. Untuk keputusan di lapangan, tetap konsultasikan dengan penyuluh atau ahli pertanian.</p></div>
-<a class="btn o" href="#deteksi" target="_self" style="margin:0;white-space:nowrap">Coba deteksi →</a></div>""",
+<a class="btn o" href="#deteksi" target="_self" style="margin:0;white-space:nowrap">Coba deteksi →</a></div>
+<div class="banner im-petani"><div><span class="pill kaca">Untuk petani</span>
+<h2>Petani butuh alat bantu yang cepat dan jujur</h2>
+<p>PadiCek membantu mengenali penyakit daun sejak dini, sebelum menyebar. Setiap hasil disertai tingkat keyakinan, jadi kelihatan kapan sebaiknya bertanya ke ahli.</p>
+<a class="btn o" href="#deteksi" target="_self" style="margin:0">Coba deteksi →</a></div></div>""",
     unsafe_allow_html=True,
 )
 
 st.markdown(
-    """<div id="carakerja" class="anc"></div><div class="sec judul"><div><span class="pill">Cara kerja</span>
+    """<div id="carakerja" class="anc"></div><div class="gelap im-senja"><div class="judul"><div><span class="pill kaca">Cara kerja</span>
 <h2 style="margin-top:16px">Dari foto sampai hasil,<br><em>tiga langkah</em></h2></div></div>
 <div class="langkah">
 <div class="lg"><div class="no">1</div><h4>Foto disiapkan</h4><p>Foto diubah ke ukuran 224×224 piksel, lalu nilai pikselnya disesuaikan dengan yang dipakai ResNet50.</p></div>
 <div class="lg"><div class="no">2</div><h4>Model menebak</h4><p>ResNet50 yang sudah dilatih ulang pada foto daun padi menghitung peluang untuk tiap penyakit.</p></div>
-<div class="lg"><div class="no">3</div><h4>Grad-CAM</h4><p>Bagian daun yang paling memengaruhi tebakan diwarnai merah, supaya kelihatan apa yang diperhatikan model.</p></div></div>""",
+<div class="lg"><div class="no">3</div><h4>Grad-CAM</h4><p>Bagian daun yang paling memengaruhi tebakan diwarnai merah, supaya kelihatan apa yang diperhatikan model.</p></div></div></div>""",
     unsafe_allow_html=True,
 )
 with st.expander("Tentang model dan keterbatasannya"):
@@ -363,12 +374,3 @@ with st.expander("Tentang model dan keterbatasannya"):
 """
     )
 
-st.markdown(
-    f"""<div class="foot"><div class="kol">
-<div><div class="logo">{IK['daun']}PadiCek</div><div class="tg">Alat bantu mengenali penyakit daun padi dari foto, dibuat untuk Final Project Pembelajaran Mesin.</div></div>
-<div><h5>Jelajahi</h5><a href="#tentang" target="_self">Tentang</a><a href="#deteksi" target="_self">Deteksi</a><a href="#penyakit" target="_self">Penyakit</a><a href="#carakerja" target="_self">Cara kerja</a></div>
-<div><h5>Proyek</h5><a href="https://github.com/zahwanbl/Rice-Leaf-Disease-Classification-" target="_blank">Kode di GitHub</a><a href="https://codeocean.com/capsule/3034847" target="_blank">Capsule Code Ocean</a></div>
-<div><h5>Penulis</h5><a>Siti Zahwa Nabila Putri</a><a>202310370311417</a><a>Informatika, UMM</a></div></div>
-<div class="cp"><span>© 2026 Final Project Pembelajaran Mesin, Universitas Muhammadiyah Malang.</span><span>Data: Rice Leaf Disease Image Samples (Mendeley Data)</span></div></div>""",
-    unsafe_allow_html=True,
-)
