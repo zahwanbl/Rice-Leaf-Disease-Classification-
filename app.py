@@ -104,7 +104,7 @@ html {scroll-behavior: smooth;}
 html, body, .stApp, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif; color: var(--teks);}
 .stApp {background: var(--bg);}
 header[data-testid="stHeader"], footer, #MainMenu {display: none !important;}
-.block-container {max-width: 1160px; padding: 84px 1.2rem 2rem !important;}
+.block-container {max-width: 1160px; padding: 52px 1.2rem 2rem !important;}
 h1, h2, h3, h4 {font-family: 'Plus Jakarta Sans', sans-serif !important; letter-spacing: -.02em;}
 .anc {position: relative; top: -90px; visibility: hidden; height: 0;}
 .nav {position: fixed; top: 0; left: 0; right: 0; height: 66px; z-index: 9999; background: rgba(243,243,239,.86); backdrop-filter: blur(12px);}
